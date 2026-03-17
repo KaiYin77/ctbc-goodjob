@@ -195,7 +195,7 @@ document.getElementById('fillBtn').addEventListener('click', async () => {
 
     // Poll results tab until a new record appears (up to 30s)
     const beforeCount = await getResultCount();
-    pollForNewResult(beforeCount, 30000);
+    pollForNewResult(beforeCount, 60000);
   } catch (err) {
     setStatus(`錯誤：${err.message}`, 'error');
   }
@@ -327,30 +327,6 @@ function renderResult(r) {
   `;
 }
 
-function extractPrice(body) {
-  if (!body) return null;
-  const str = JSON.stringify(body);
-  // Try common keys that CTBC might use for estimated price
-  const keys = ['estimatePrice', 'price', 'avgPrice', 'housePrice', 'totalPrice',
-                 'unitPrice', 'valuation', 'result', 'data'];
-  for (const key of keys) {
-    const match = str.match(new RegExp(`"${key}"\\s*:\\s*([\\d.]+)`));
-    if (match) {
-      const val = parseFloat(match[1]);
-      if (val > 10000) return `約 ${(val / 10000).toFixed(0)} 萬元`;
-      if (val > 0) return `${val.toLocaleString()} 元`;
-    }
-  }
-  return null;
-}
-
-function tryExtractLocation(rqData) {
-  try {
-    const data = JSON.parse(rqData.data || '{}');
-    return [data.city, data.district, data.community].filter(Boolean).join(' ');
-  } catch { return null; }
-}
-
 // ── Clear button ──────────────────────────────────────────────────────────────
 document.getElementById('clearBtn').addEventListener('click', async () => {
   if (!confirm('確定清除所有估價記錄？')) return;
@@ -410,11 +386,3 @@ function waitForTabLoad(tabId) {
     });
   });
 }
-
-// Auto-listen for new results saved while popup is open
-chrome.runtime.onMessage.addListener((message) => {
-  if (message.type === 'RESULT_SAVED') {
-    const activeTab = document.querySelector('.tab.active');
-    if (activeTab?.dataset.tab === 'results') loadResults();
-  }
-});

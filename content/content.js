@@ -7,11 +7,9 @@
 
 // ── Inject page-world script (needed for form filling) ────────────────────────
 (function injectInterceptor() {
-  console.log('[CTBC] content.js running, injecting interceptor.js...');
   const script = document.createElement('script');
   script.src = chrome.runtime.getURL('content/interceptor.js');
-  script.onload = () => { console.log('[CTBC] interceptor.js injected OK'); script.remove(); };
-  script.onerror = (e) => console.error('[CTBC] interceptor.js injection FAILED', e);
+  script.onload = () => script.remove();
   (document.head || document.documentElement).appendChild(script);
 })();
 
@@ -25,7 +23,6 @@ window.addEventListener('message', async (event) => {
     formData = stored.pendingFormData || null;
   }
   await chrome.storage.local.remove('pendingFormData');
-  console.log('[CTBC] CTBC_RESULT_SCRAPED received', event.data.result);
   await saveResult(formData, event.data.result);
 });
 
@@ -33,20 +30,18 @@ window.addEventListener('message', async (event) => {
 (function autoScrapeResult() {
   async function pollAndSave() {
     const { pendingFormData } = await chrome.storage.local.get('pendingFormData');
-    console.log('[CTBC] pollAndSave — pendingFormData:', !!pendingFormData, 'url:', location.href);
     if (!pendingFormData) return;
 
-    const deadline = Date.now() + 20000;
+    const deadline = Date.now() + 60000;
     while (Date.now() < deadline) {
       // Check if API interception already saved it
       const { pendingFormData: still } = await chrome.storage.local.get('pendingFormData');
-      if (!still) { console.log('[CTBC] pendingFormData cleared (API path saved it)'); return; }
+      if (!still) return;
 
       const unitPrice   = document.getElementById('EstimatedUnitPrice')?.textContent?.trim()     || null;
       const housePrice  = document.getElementById('EstimatedHousePrice')?.textContent?.trim()    || null;
       const ctbcRatio   = document.getElementById('EstimatedPercent')?.textContent?.trim()       || null;
       const marketRatio = document.getElementById('EstimatedMarketPercent')?.textContent?.trim() || null;
-      console.log('[CTBC] poll:', { unitPrice, housePrice, ctbcRatio, marketRatio });
 
       const nonZero = (v) => v && v !== '0' && v !== '0%' && !v.match(/^最高0/);
       if (nonZero(unitPrice) || nonZero(housePrice)) {
@@ -57,7 +52,6 @@ window.addEventListener('message', async (event) => {
       }
       await new Promise(r => setTimeout(r, 500));
     }
-    console.log('[CTBC] poll timed out — no result found');
   }
 
   // Only poll on the result page (estimated-map.html), not on the form page
@@ -75,7 +69,6 @@ async function saveResult(formData, result) {
   valuationResults.unshift({ id: crypto.randomUUID(), savedAt: new Date().toISOString(), formData, result });
   if (valuationResults.length > 100) valuationResults.splice(100);
   await chrome.storage.local.set({ valuationResults });
-  console.log('[CTBC] Result saved:', result);
 }
 
 // ── Handle messages from popup ─────────────────────────────────────────────────

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CTBC 智慧估價</title>
+  <title>House168 中國信託 智慧估價</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -16,15 +16,15 @@
     }
 
     header {
-      background: #c8102e;
-      color: white;
+      background: #f3c609;
+      color: #1a1a1a;
       padding: 12px 16px;
       display: flex;
       align-items: center;
       gap: 8px;
     }
-    header h1 { font-size: 15px; font-weight: 600; }
-    header span { font-size: 11px; opacity: 0.85; }
+    header h1 { font-size: 15px; font-weight: 700; }
+    header span { font-size: 11px; opacity: 0.7; }
 
     .tabs {
       display: flex;
@@ -42,7 +42,7 @@
       margin-bottom: -2px;
       transition: all .15s;
     }
-    .tab.active { color: #c8102e; border-bottom-color: #c8102e; font-weight: 600; }
+    .tab.active { color: #c8a000; border-bottom-color: #f3c609; font-weight: 600; }
 
     .panel { display: none; padding: 14px 16px; }
     .panel.active { display: block; }
@@ -74,22 +74,22 @@
       outline: none;
       transition: border-color .15s;
     }
-    input:focus, select:focus { border-color: #c8102e; }
+    input:focus, select:focus { border-color: #f3c609; }
 
     .btn {
       width: 100%;
       margin-top: 12px;
       padding: 9px;
-      background: #c8102e;
-      color: white;
+      background: #f3c609;
+      color: #1a1a1a;
       border: none;
       border-radius: 6px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       transition: background .15s;
     }
-    .btn:hover { background: #a50e26; }
+    .btn:hover { background: #d4ab08; }
     .btn:disabled { background: #ccc; cursor: not-allowed; }
 
     .status {
@@ -99,7 +99,7 @@
       font-size: 12px;
       display: none;
     }
-    .status.info  { background: #e8f4fd; color: #1a6fa8; display: block; }
+    .status.info  { background: #fdf8e1; color: #7a6000; display: block; }
     .status.ok    { background: #e6f4ea; color: #2e7d32; display: block; }
     .status.error { background: #fdecea; color: #c62828; display: block; }
 
@@ -131,7 +131,7 @@
       margin-bottom: 8px;
       position: relative;
     }
-    .result-card:hover { border-color: #c8102e30; }
+    .result-card:hover { border-color: #f3c60950; }
 
     .result-card .meta {
       font-size: 10px;
@@ -147,7 +147,7 @@
     .result-card .price {
       font-size: 15px;
       font-weight: 700;
-      color: #c8102e;
+      color: #c8a000;
     }
     .result-card .details {
       font-size: 11px;
@@ -199,7 +199,7 @@
       border: none;
       line-height: 1;
     }
-    .result-card .del-btn:hover { color: #c8102e; }
+    .result-card .del-btn:hover { color: #c62828; }
 
     .empty { text-align: center; color: #aaa; padding: 30px 0; font-size: 12px; }
 
@@ -208,21 +208,21 @@
       margin-top: 8px;
       padding: 7px;
       background: white;
-      color: #c8102e;
-      border: 1px solid #c8102e;
+      color: #c8a000;
+      border: 1px solid #f3c609;
       border-radius: 6px;
       font-size: 12px;
       cursor: pointer;
       transition: all .15s;
     }
-    .open-page-btn:hover { background: #fdecea; }
+    .open-page-btn:hover { background: #fdf8e1; }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>🏠 CTBC 智慧估價助手</h1>
-      <span>中國信託房貸估價自動填表工具</span>
+      <h1>House168 中國信託 智慧估價</h1>
+      <span>自動填寫估價表單並儲存結果</span>
     </div>
   </header>
 
@@ -325,7 +325,7 @@
 
     <div id="status" class="status"></div>
 
-    <button class="btn" id="fillBtn">🔍 自動估價</button>
+    <button class="btn" id="fillBtn">自動估價</button>
     <button class="open-page-btn" id="openPageBtn">開啟估價頁面</button>
   </div>
 

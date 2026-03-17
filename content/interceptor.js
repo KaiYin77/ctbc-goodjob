@@ -5,7 +5,6 @@
  */
 
 (function () {
-  console.log('[CTBC] interceptor.js loaded v2 — already loaded:', !!window.__ctbcInterceptorLoaded);
   // Guard against double injection
   if (window.__ctbcInterceptorLoaded) return;
   window.__ctbcInterceptorLoaded = true;
@@ -35,13 +34,9 @@
     // Don't save if all price values are zero/empty — wait for real data
     const hasPrice = isGoodValue(_accumulated.unitPrice) || isGoodValue(_accumulated.housePrice);
     const hasRatio = isGoodValue(_accumulated.marketLoanRatio) || isGoodValue(_accumulated.ctbcLoanRatio);
-    if (!hasPrice && !hasRatio) {
-      log('Skipping flush — all values are zero/placeholder, waiting for real data');
-      return; // keep _accumulated, will be updated by next API call
-    }
+    if (!hasPrice && !hasRatio) return;
     const result = Object.assign({ scrapedAt: new Date().toISOString() }, _accumulated);
     _accumulated = {};
-    log('Flushing accumulated API result: ' + JSON.stringify(result));
     window.postMessage({
       type: 'CTBC_RESULT_SCRAPED',
       result,
@@ -93,7 +88,6 @@
   function onPreloginResponse(reqBody, resBody) {
     const fields = extractEstimationFields(resBody);
     if (!fields) return;
-    log('Estimation fields from API: ' + JSON.stringify(fields));
     accumulateResult(fields);
   }
 
@@ -153,8 +147,6 @@
 
   function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-  function log(msg) { console.log('[CTBC Fill]', msg); }
-
   /** Normalize city name variants (臺↔台) for matching */
   function normalize(s) {
     return s.trim().replace(/臺/g, '台').replace(/台/g, '台');
@@ -163,15 +155,13 @@
   /** Robustly set a <select> value + fire change so inline onchange fires */
   function setSelect(el, value) {
     if (!el) return false;
-    log(`setSelect #${el.id} = "${value}" | options: ${Array.from(el.options).map(o => `"${o.text.trim()}"(${o.value})`).join(', ')}`);
     // Only consider non-empty options
     const opts = Array.from(el.options).filter(o => o.value !== '' && o.text.trim() !== '');
     let opt = opts.find(o => o.value === value);
     if (!opt) opt = opts.find(o => o.text.trim() === value.trim());
     if (!opt) opt = opts.find(o => normalize(o.text) === normalize(value));
     if (!opt) opt = opts.find(o => o.text.includes(value) || (value.length > 1 && value.includes(o.text.trim())));
-    if (!opt) { log(`  ✗ no match found`); return false; }
-    log(`  ✓ matched option value="${opt.value}" text="${opt.text.trim()}"`);
+    if (!opt) return false;
     const nativeSetter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
     if (nativeSetter) nativeSetter.call(el, opt.value);
     else el.value = opt.value;
@@ -182,7 +172,6 @@
   /** Set text input value + fire input/change */
   function setInput(el, value) {
     if (!el) return;
-    log(`setInput #${el.id} = "${value}"`);
     const nativeSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
     if (nativeSetter) nativeSetter.call(el, String(value));
     else el.value = String(value);
@@ -199,11 +188,10 @@
       if (realOpts.length > 0) return el;
       await sleep(200);
     }
-    log(`waitForOptions timeout: ${id}`);
     return document.querySelector(id);
   }
 
-  /** Wait for an element to exist and be visible */
+  /** Wait for an element to exist */
   async function waitForEl(selector, timeout = 8000) {
     const start = Date.now();
     while (Date.now() - start < timeout) {
@@ -231,9 +219,6 @@
   /** Call updateFormBasic safely with a fake event so event.target.value works */
   function callUpdateFormBasic(key, value, type) {
     if (typeof window.updateFormBasic !== 'function') return;
-    // Some overloads use event.target inside; provide a fake target
-    const fakeEvent = { target: { value: String(value) } };
-    // Temporarily override window.event so any internal event access works
     try {
       window.updateFormBasic(key, String(value), type);
     } catch {
@@ -243,26 +228,21 @@
 
   async function doFill(data) {
     // ── 1. Open modal directly on 智慧估價 tab ──────────────────────────────
-    // Click the button that has onclick="switchFilterTab('estimated')"
     const btn = Array.from(document.querySelectorAll('[data-bs-target="#dialog-basicFilter"]'))
       .find(el => el.getAttribute('onclick')?.includes("'estimated'"));
     if (!btn) throw new Error('找不到智慧估價按鈕');
-    log('Clicking 智慧估價 button...');
     btn.click();
 
     // Wait for modal to fully open (Bootstrap fires shown.bs.modal after animation)
     await waitForModalShown('#dialog-basicFilter', 4000);
-    log('Modal shown');
     await sleep(300);
 
     // Ensure the estimated tab pane is active
     const estimatedTab = document.querySelector('#filter-estimated-tab');
     if (estimatedTab && !estimatedTab.classList.contains('active')) {
-      log('Clicking estimated tab...');
       estimatedTab.click();
       await sleep(500);
     }
-    log('On estimated tab');
 
     // ── 2. 縣市 ────────────────────────────────────────────────────────────
     if (data.city) {
@@ -271,7 +251,6 @@
       const ok = setSelect(cityEl, data.city);
       if (!ok) throw new Error(`縣市找不到選項: ${data.city} | 可用: ${Array.from(cityEl.options).map(o=>o.text.trim()).join('/')}`);
       callUpdateFormBasic('city', cityEl.value, 'estimate');
-      log(`縣市 set to: ${cityEl.value}`);
       await sleep(800);
     }
 
@@ -281,7 +260,6 @@
       if (districtEl) {
         setSelect(districtEl, data.district);
         callUpdateFormBasic('district', districtEl.value, 'estimate');
-        log(`區域 set to: ${districtEl.value}`);
         await sleep(500);
       }
     }
@@ -293,7 +271,6 @@
       if (textEl) {
         setInput(textEl, searchText);
         callUpdateFormBasic('textSearch', searchText, 'estimate');
-        log(`地址 set to: ${searchText}`);
         await sleep(400);
       }
     }
@@ -304,10 +281,9 @@
     if (!ageEl) {
       // Try clicking 帶入資訊 button if present
       const withBtn = document.querySelector('button[onclick*="showEstimatedForm"]');
-      if (withBtn) { log('Clicking 帶入資訊...'); withBtn.click(); await sleep(500); }
+      if (withBtn) { withBtn.click(); await sleep(500); }
       ageEl = await waitForEl('#EstimatedAge', 4000);
     }
-    log(`屋齡 field visible: ${!!ageEl}`);
     await sleep(200);
 
     // ── 6. 建物類型 ────────────────────────────────────────────────────────
@@ -316,7 +292,6 @@
       if (typeEl) {
         setSelect(typeEl, data.buildingType);
         callUpdateFormBasic('itemType', typeEl.value, 'estimate');
-        log(`建物類型 set to: ${typeEl.value}`);
         await sleep(200);
       }
     }
@@ -327,7 +302,6 @@
       if (el) {
         setInput(el, data.age);
         callUpdateFormBasic('itemAge', data.age);
-        log(`屋齡 set to: ${data.age}`);
         await sleep(100);
       }
     }
@@ -376,7 +350,6 @@
     window.__ctbcPendingFormData = data;
 
     // ── 13. 立即估算 ──────────────────────────────────────────────────────
-    log('Clicking 立即估算...');
     if (typeof window.submitEstimatedForm === 'function') {
       window.submitEstimatedForm();
     } else {
@@ -387,11 +360,5 @@
       if (!submitBtn) throw new Error('找不到「立即估算」按鈕');
       submitBtn.click();
     }
-
-    // Result is captured asynchronously by the fetch/XHR interceptor when
-    // the estimation API response arrives (even after page navigation).
-    log('Form submitted — result will be captured from API response');
   }
-
-  console.log('[CTBC Extension] 攔截器已啟動');
 })();

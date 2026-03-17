@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "CTBC 智慧估價助手",
+  "name": "House168 中國信託 智慧估價",
   "version": "1.0.0",
   "description": "自動填寫中國信託智慧估價表單並儲存估價結果",
   "permissions": [

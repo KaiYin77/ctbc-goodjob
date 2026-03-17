@@ -1,6 +1,6 @@
 /**
  * background.js — service worker
- * Handles storage of valuation results and district/area data caching.
+ * Handles district/area data caching and forwards GET_DISTRICTS requests.
  */
 
 const PRELOGIN_ENDPOINT = 'https://www.ctbcbank.com/IB/api/adapters/IB_Adapter/resource/preLogin';
@@ -9,12 +9,6 @@ const DISTRICT_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 // ── Message router ────────────────────────────────────────────────────────────
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  // Fire-and-forget save — no return true, no sendResponse
-  if (message.type === 'SAVE_SCRAPED_RESULT') {
-    saveScrapedResult(message.result, message.formData);
-    return;
-  }
-  // GET_DISTRICTS needs async response
   if (message.type === 'GET_DISTRICTS') {
     getDistricts(message.city)
       .then((result) => sendResponse(result))
@@ -136,12 +130,6 @@ function parseDistricts(json) {
   return [];
 }
 
-async function clearDistrictCache() {
-  const all = await chrome.storage.local.get(null);
-  const keys = Object.keys(all).filter((k) => k.startsWith('districtCache_'));
-  if (keys.length > 0) await chrome.storage.local.remove(keys);
-}
-
 // ── Seed / helpers ────────────────────────────────────────────────────────────
 
 function makeSeed() {
@@ -157,19 +145,3 @@ function makeSeed() {
   const randPart = Array.from({ length: 20 }, () => Math.floor(Math.random() * 10)).join('');
   return datePart + randPart;
 }
-
-// ── Valuation result storage ──────────────────────────────────────────────────
-
-async function saveScrapedResult(result, formData) {
-  const { valuationResults = [] } = await chrome.storage.local.get('valuationResults');
-  const entry = {
-    id: crypto.randomUUID(),
-    savedAt: new Date().toISOString(),
-    formData,
-    result,
-  };
-  valuationResults.unshift(entry);
-  if (valuationResults.length > 100) valuationResults.splice(100);
-  await chrome.storage.local.set({ valuationResults });
-}
-
