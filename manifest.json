@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "CTBC 智慧估價助手",
+  "version": "1.0.0",
+  "description": "自動填寫中國信託智慧估價表單並儲存估價結果",
+  "permissions": [
+    "storage",
+    "scripting",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://www.ctbcbank.com/*"
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "CTBC 智慧估價"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["content/interceptor.js"],
+      "matches": ["https://www.ctbcbank.com/*"]
+    }
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.ctbcbank.com/content/dam/minisite/long/loan/ctbc-mortgage/*"
+      ],
+      "all_frames": true,
+      "js": ["content/content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
